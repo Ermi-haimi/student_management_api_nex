@@ -43,4 +43,47 @@ function validateRegistration(req, res, next) {
   }
 }
 
-export { validateRegistration };
+function validateLogin(req, res, next) {
+  try {
+    const newUser = req.body;
+    checkBodyType(newUser);
+    checkInvalidFields(newUser, ["email", "password"]);
+
+    if (
+      !Object.hasOwn(newUser, "email") ||
+      typeof newUser.email !== "string" ||
+      !Object.hasOwn(newUser, "password") ||
+      typeof newUser.password !== "string"
+    ) {
+      throw new CreateError(
+        "Email and Password must be non empty strings",
+        400,
+      );
+    }
+
+    let email = newUser.email.trim().toLowerCase();
+    let password = newUser.password;
+    if (password.trim().length === 0 || email.trim().length === 0) {
+      throw new CreateError(
+        "email or password is empty, both cannot be empty",
+        400,
+      );
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      throw new CreateError("Invalid email format", 400);
+    }
+
+    req.validatedUser = {
+      email: email,
+      password: password,
+    };
+
+    next();
+  } catch (err) {
+    next(err);
+  }
+}
+
+export { validateRegistration, validateLogin };

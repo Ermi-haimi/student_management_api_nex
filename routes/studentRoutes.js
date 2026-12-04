@@ -19,20 +19,20 @@ import {
 
 const studentRouter = express.Router();
 
-router.get("/", filterValidation, filterStudent);
+studentRouter.get("/", filterValidation, filterStudent);
 
-router.get("/search", searchValidation, searchStudent);
+studentRouter.get("/search", searchValidation, searchStudent);
 
-router.get("/stats", showStat);
+studentRouter.get("/stats", showStat);
 
-router.get("/:id", getStudentById);
+studentRouter.get("/:id", getStudentById);
 
-router.post("/", checkNewInfo, addStudent);
+studentRouter.post("/", checkNewInfo, addStudent);
 
-router.put("/:id", checkPutInfo, changeStudent);
+studentRouter.put("/:id", checkPutInfo, changeStudent);
 
-router.patch("/:id", checkPatchInfo, updatePatchStudent);
+studentRouter.patch("/:id", checkPatchInfo, updatePatchStudent);
 
-router.delete("/:id", deleteStudent);
+studentRouter.delete("/:id", deleteStudent);
 
-export default router;
+export default studentRouter;

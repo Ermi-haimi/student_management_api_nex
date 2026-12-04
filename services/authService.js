@@ -1,7 +1,7 @@
 import users from "../data/users.js";
 import bcrypt from "bcrypt";
-import CreateError from "./CreateError.js";
 import { checkDuplicateEmail } from "./studentService.js";
+import CreateError from "./creatError.js";
 
 async function registerUser(userData) {
   checkDuplicateEmail(users, userData);
@@ -22,3 +22,27 @@ async function registerUser(userData) {
   const { password, ...userWithoutPassword } = createdUser;
   return userWithoutPassword;
 }
+
+async function loginUser(user) {
+  const email = user.email;
+  const filledPassword = user.password;
+
+  const userToLogin = users.find((u) => u.email === email);
+
+  if (!userToLogin) {
+    throw new CreateError("Email or Password is incorrect", 401);
+  }
+  const isPasswordValid = await bcrypt.compare(
+    filledPassword,
+    userToLogin.password,
+  );
+
+  if (!isPasswordValid) {
+    throw new CreateError("Email or Password is incorrect", 401);
+  }
+
+  const { password, ...userWithoutPassword } = userToLogin;
+  return userWithoutPassword;
+}
+
+export { registerUser, loginUser };
