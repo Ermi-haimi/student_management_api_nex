@@ -17,7 +17,7 @@ import {
   searchValidation,
 } from "../services/studentValidation.js";
 
-const router = express.Router();
+const studentRouter = express.Router();
 
 router.get("/", filterValidation, filterStudent);
 
