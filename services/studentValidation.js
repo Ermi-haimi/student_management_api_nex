@@ -14,7 +14,14 @@ function checkNewInfo(req, res, next) {
     const newStudent = req.body;
     checkBodyType(newStudent);
     checkStudentFields(newStudent);
-    checkInvalidFields(newStudent);
+    checkInvalidFields(newStudent, [
+      "name",
+      "email",
+      "age",
+      "course",
+      "gpa",
+      "status",
+    ]);
     checkDuplicateEmail(students, newStudent);
     next();
   } catch (err) {
@@ -27,7 +34,14 @@ function checkPutInfo(req, res, next) {
     const newInfo = req.body;
     checkBodyType(newInfo);
     checkStudentFields(newInfo);
-    checkInvalidFields(newInfo);
+    checkInvalidFields(newInfo, [
+      "name",
+      "email",
+      "age",
+      "course",
+      "gpa",
+      "status",
+    ]);
     checkValidId(req.params.id);
     checkDuplicateEmail(students, newInfo, Number(req.params.id));
     next();

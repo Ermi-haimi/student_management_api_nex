@@ -51,8 +51,7 @@ function checkStudentFields(newStudent) {
   return true;
 }
 
-function checkInvalidFields(product) {
-  const allowedFields = ["name", "email", "age", "course", "gpa", "status"];
+function checkInvalidFields(product, allowedFields) {
   const invalidFields = Object.keys(product).filter(
     (key) => !allowedFields.includes(key),
   );
