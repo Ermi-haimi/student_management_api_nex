@@ -1,3 +1,4 @@
+import jwt from "jsonwebtoken";
 import { loginUser, registerUser } from "../services/authService.js";
 
 async function register(req, res, next) {
@@ -16,10 +17,17 @@ async function register(req, res, next) {
 async function login(req, res, next) {
   try {
     const user = await loginUser(req.validatedUser);
+    const token = jwt.sign(
+      { id: user.id, role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN },
+    );
+
     res.status(200).json({
       success: true,
       message: "Login successful",
       createdUser: user,
+      jwtToken: token,
     });
   } catch (err) {
     next(err);
