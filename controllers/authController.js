@@ -52,4 +52,11 @@ function getMe(req, res, next) {
   }
 }
 
-export { register, login, getMe };
+function logout(req, res) {
+  res.status(200).json({
+    success: true,
+    message: "Logout successful",
+  });
+}
+
+export { register, login, getMe, logout };
