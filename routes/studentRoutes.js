@@ -16,8 +16,11 @@ import {
   filterValidation,
   searchValidation,
 } from "../services/studentValidation.js";
+import authorizeRole from "../middleware/authorizeRole.js";
+import { jwtAuth } from "../middleware/authMiddleware.js";
 
 const studentRouter = express.Router();
+studentRouter.use(jwtAuth);
 
 studentRouter.get("/", filterValidation, filterStudent);
 
@@ -27,12 +30,22 @@ studentRouter.get("/stats", showStat);
 
 studentRouter.get("/:id", getStudentById);
 
-studentRouter.post("/", checkNewInfo, addStudent);
+studentRouter.post("/", authorizeRole(["admin"]), checkNewInfo, addStudent);
 
-studentRouter.put("/:id", checkPutInfo, changeStudent);
+studentRouter.put(
+  "/:id",
+  authorizeRole(["admin"]),
+  checkPutInfo,
+  changeStudent,
+);
 
-studentRouter.patch("/:id", checkPatchInfo, updatePatchStudent);
+studentRouter.patch(
+  "/:id",
+  authorizeRole(["admin"]),
+  checkPatchInfo,
+  updatePatchStudent,
+);
 
-studentRouter.delete("/:id", deleteStudent);
+studentRouter.delete("/:id", authorizeRole(["admin"]), deleteStudent);
 
 export default studentRouter;
