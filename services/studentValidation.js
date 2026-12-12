@@ -1,5 +1,5 @@
 import students from "../data/students.js";
-import CreateError from "./creatError.js";
+import CreateError from "./CreateError.js";
 import {
   buildPatchUpdates,
   checkBodyType,

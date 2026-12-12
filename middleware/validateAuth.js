@@ -2,7 +2,7 @@ import {
   checkBodyType,
   checkInvalidFields,
 } from "../services/studentService.js";
-import CreateError from "../services/creatError.js";
+import CreateError from "../services/CreateError.js";
 
 function validateRegistration(req, res, next) {
   try {

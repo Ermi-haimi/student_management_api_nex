@@ -1,7 +1,7 @@
 import users from "../data/users.js";
 import bcrypt from "bcrypt";
 import { checkDuplicateEmail } from "./studentService.js";
-import CreateError from "./creatError.js";
+import CreateError from "./CreateError.js";
 
 async function registerUser(userData) {
   checkDuplicateEmail(users, userData);
@@ -45,4 +45,13 @@ async function loginUser(user) {
   return userWithoutPassword;
 }
 
-export { registerUser, loginUser };
+function getCurrentUser(id) {
+  const user = users.find((u) => u.id === id);
+  if (!user) {
+    throw new CreateError("User Not Found", 404);
+  }
+  const { password, ...userWithoutPassword } = user;
+  return userWithoutPassword;
+}
+
+export { registerUser, loginUser, getCurrentUser };

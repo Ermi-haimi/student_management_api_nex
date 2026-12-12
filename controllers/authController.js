@@ -1,5 +1,9 @@
 import jwt from "jsonwebtoken";
-import { loginUser, registerUser } from "../services/authService.js";
+import {
+  getCurrentUser,
+  loginUser,
+  registerUser,
+} from "../services/authService.js";
 
 async function register(req, res, next) {
   try {
@@ -34,4 +38,18 @@ async function login(req, res, next) {
   }
 }
 
-export { register, login };
+function getMe(req, res, next) {
+  try {
+    const userId = req.user.id;
+    const user = getCurrentUser(userId);
+    res.status(200).json({
+      success: true,
+      message: "current user found",
+      currentUser: user,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export { register, login, getMe };

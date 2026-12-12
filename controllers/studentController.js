@@ -1,5 +1,5 @@
 import students from "../data/students.js";
-import CreateError from "../services/creatError.js";
+import CreateError from "../services/CreateError.js";
 import {
   creatStudent,
   findStudent,
