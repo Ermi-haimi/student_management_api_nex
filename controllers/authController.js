@@ -38,10 +38,11 @@ async function login(req, res, next) {
   }
 }
 
-function getMe(req, res, next) {
+async function getMe(req, res, next) {
   try {
     const userId = req.user.id;
-    const user = getCurrentUser(userId);
+    const user = await getCurrentUser(userId);
+
     res.status(200).json({
       success: true,
       message: "current user found",

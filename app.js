@@ -15,12 +15,26 @@ app.use("/api/auth", authRouter);
 app.use("/api/students", studentRouter);
 
 function errorHandler(err, req, res, next) {
-  res.status(err.statusCode || 500).json({
+  let statusCode = err.statusCode || 500;
+  let message = err.message || "Internal server error";
+
+  if (err.code === "P2002") {
+    statusCode = 409;
+    message = "A record with this information already exists.";
+  }
+
+  if (err.code === "P2025") {
+    statusCode = 404;
+    message = "The requested record was not found.";
+  }
+
+  res.status(statusCode).json({
     success: false,
-    message: err.message,
+    message: statusCode === 500 ? "Internal server error" : message,
   });
 }
 
+export default errorHandler;
 app.use(errorHandler);
 
 app.listen(PORT, () => {

@@ -1,33 +1,34 @@
-import users from "../data/users.js";
 import bcrypt from "bcrypt";
-import { checkDuplicateEmail } from "./studentService.js";
 import CreateError from "./CreateError.js";
+import prisma from "../config/prisma.js";
 
 async function registerUser(userData) {
-  checkDuplicateEmail(users, userData);
   const email = userData.email.trim().toLowerCase();
 
-  const ids = users.map((user) => user.id);
-  const newPassword = userData.password;
+  const hashedPassword = await bcrypt.hash(userData.password, 10);
 
-  const createdUser = {
-    role: "user",
-    id: ids.length > 0 ? Math.max(...ids) + 1 : 1,
-    name: userData.name.trim(),
-    email: email,
-    password: await bcrypt.hash(newPassword, 10),
-  };
+  const createdUser = await prisma.user.create({
+    data: {
+      name: userData.name.trim(),
+      email: email,
+      password: hashedPassword,
+      role: "user",
+    },
+    omit: {
+      password: true,
+    },
+  });
 
-  users.push(createdUser);
-  const { password, ...userWithoutPassword } = createdUser;
-  return userWithoutPassword;
+  return createdUser;
 }
 
 async function loginUser(user) {
   const email = user.email;
   const filledPassword = user.password;
 
-  const userToLogin = users.find((u) => u.email === email);
+  const userToLogin = await prisma.user.findUnique({
+    where: { email },
+  });
 
   if (!userToLogin) {
     throw new CreateError("Email or Password is incorrect", 401);
@@ -45,13 +46,15 @@ async function loginUser(user) {
   return userWithoutPassword;
 }
 
-function getCurrentUser(id) {
-  const user = users.find((u) => u.id === id);
+async function getCurrentUser(id) {
+  const user = await prisma.user.findUnique({
+    where: { id: Number(id) },
+    omit: { password: true },
+  });
   if (!user) {
     throw new CreateError("User Not Found", 404);
   }
-  const { password, ...userWithoutPassword } = user;
-  return userWithoutPassword;
+  return user;
 }
 
 export { registerUser, loginUser, getCurrentUser };
