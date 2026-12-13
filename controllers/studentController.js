@@ -1,99 +1,76 @@
-import students from "../data/students.js";
-import CreateError from "../services/CreateError.js";
 import {
-  creatStudent,
-  findStudent,
   checkValidId,
   updateStudent,
-  averageGpa,
-  buildFilteredStudents,
+  getStudentByIdService,
+  createStudent,
+  buildPatchUpdates,
+  deleteStudentService,
+  searchStudentsService,
+  filterStudentsService,
+  getStudentStats,
+  patchStudent,
 } from "../services/studentService.js";
 
-function getStudentById(req, res, next) {
-  try {
-    checkValidId(req.params.id);
-    const studentWithIndex = findStudent(Number(req.params.id));
-    const student = studentWithIndex[0];
-    res.status(200).json({
-      success: true,
-      data: student,
-    });
-  } catch (err) {
-    next(err);
-  }
+async function getStudentById(req, res, next) {
+  checkValidId(req.params.id);
+  const student = await getStudentByIdService(Number(req.params.id));
+  res.status(200).json({
+    success: true,
+    data: student,
+  });
 }
 
-function addStudent(req, res) {
-  try {
-    const student = creatStudent(req.body);
-    students.push(student);
-    res.status(201).json({
-      success: true,
-      data: student,
-    });
-  } catch (err) {
-    next(err);
-  }
+async function addStudent(req, res) {
+  const student = await createStudent(req.body);
+
+  res.status(201).json({
+    success: true,
+    data: student,
+  });
 }
 
-function changeStudent(req, res, next) {
-  try {
-    const studentWithIndex = findStudent(Number(req.params.id));
-    const index = studentWithIndex[1];
-    const student = updateStudent(req.body, index);
+async function changeStudent(req, res) {
+  const id = Number(req.params.id);
+  checkValidId(id);
+  const student = await updateStudent(req.body, Number(req.params.id));
 
-    res.status(200).json({
-      success: true,
-      data: student,
-    });
-  } catch (err) {
-    next(err);
-  }
+  res.status(200).json({
+    success: true,
+    data: student,
+  });
 }
 
-function updatePatchStudent(req, res, next) {
-  try {
-    const id = Number(req.params.id);
-    const stId = findStudent(id);
-    const index = stId[1];
+async function updatePatchStudent(req, res) {
+  const id = Number(req.params.id);
 
-    Object.assign(students[index], req.patchedInfo);
+  checkValidId(id);
 
-    res.status(200).json({
-      success: true,
-      data: students[index],
-    });
-  } catch (err) {
-    next(err);
-  }
+  const updates = buildPatchUpdates(req.body);
+  const student = await patchStudent(id, updates);
+
+  res.status(200).json({
+    success: true,
+    data: student,
+  });
 }
 
-function deleteStudent(req, res, next) {
-  try {
-    const studId = Number(req.params.id);
+async function deleteStudent(req, res, next) {
+  const studId = Number(req.params.id);
 
-    checkValidId(studId);
+  checkValidId(studId);
 
-    const student = students.findIndex((stud) => stud.id === studId);
-    if (student === -1) {
-      return next(new CreateError("student is not found", 404));
-    }
-    students.splice(student, 1);
-    res.status(200).json({
-      success: true,
-      message: "student deleted successfully",
-    });
-  } catch (err) {
-    next(err);
-  }
+  await deleteStudentService(studId);
+
+  res.status(200).json({
+    success: true,
+    message: "student deleted successfully",
+  });
 }
 
-function searchStudent(req, res, next) {
+async function searchStudent(req, res) {
   const key = req.validatedQuery.field;
   const term = req.validatedQuery.term;
-  const result = students.filter((stud) =>
-    stud[key].toLowerCase().includes(term),
-  );
+  const result = await searchStudentsService(key, term);
 
   res.status(200).json({
     success: true,
@@ -102,21 +79,18 @@ function searchStudent(req, res, next) {
   });
 }
 
-function showStat(req, res, next) {
-  const average = averageGpa(students);
-  const totalStudent = students.length;
+async function showStat(req, res) {
+  const stats = await getStudentStats();
 
   res.status(200).json({
     success: true,
-    data: {
-      studentsCount: totalStudent,
-      averageGpa: average,
-    },
+    data: stats,
   });
 }
 
-function filterStudent(req, res, next) {
-  const result = buildFilteredStudents(req.filterValues);
+async function filterStudent(req, res) {
+  const result = await filterStudentsService(req.filterValues);
+
   res.status(200).json({
     success: true,
     count: result.length,

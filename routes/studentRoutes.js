@@ -26,7 +26,7 @@ studentRouter.get("/", filterValidation, filterStudent);
 
 studentRouter.get("/search", searchValidation, searchStudent);
 
-studentRouter.get("/stats", showStat);
+studentRouter.get("/stats", authorizeRole(["admin"]), showStat);
 
 studentRouter.get("/:id", getStudentById);
 

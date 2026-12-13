@@ -1,9 +1,7 @@
-import students from "../data/students.js";
 import CreateError from "./CreateError.js";
 import {
   buildPatchUpdates,
   checkBodyType,
-  checkDuplicateEmail,
   checkInvalidFields,
   checkStudentFields,
   checkValidId,
@@ -22,7 +20,6 @@ function checkNewInfo(req, res, next) {
       "gpa",
       "status",
     ]);
-    checkDuplicateEmail(students, newStudent);
     next();
   } catch (err) {
     next(err);
@@ -43,7 +40,6 @@ function checkPutInfo(req, res, next) {
       "status",
     ]);
     checkValidId(req.params.id);
-    checkDuplicateEmail(students, newInfo, Number(req.params.id));
     next();
   } catch (err) {
     next(err);
@@ -54,11 +50,17 @@ function checkPatchInfo(req, res, next) {
   try {
     const newInfo = req.body;
     checkBodyType(newInfo);
-    checkInvalidFields(newInfo);
-    checkValidId(req.params.id);
+    checkInvalidFields(newInfo, [
+      "name",
+      "email",
+      "age",
+      "course",
+      "gpa",
+      "status",
+    ]);
 
-    const update = buildPatchUpdates(req.body, students, Number(req.params.id));
-    req.patchedInfo = update;
+    checkValidId(req.params.id);
+    req.patchedInfo = buildPatchUpdates(newInfo);
 
     next();
   } catch (err) {
@@ -106,7 +108,7 @@ function searchValidation(req, res, next) {
 function filterValidation(req, res, next) {
   const filterBody = req.query;
   const filters = {};
-  const allowedFilters = ["course", "status", "gpa"];
+  const allowedFilters = ["course", "status", "minGpa"];
 
   const result = Object.keys(filterBody).some(
     (key) => !allowedFilters.includes(key),
@@ -144,14 +146,17 @@ function filterValidation(req, res, next) {
     }
     filters.status = status.trim().toLowerCase();
   }
-  if (Object.hasOwn(filterBody, "gpa")) {
-    let gpa = Number(filterBody.gpa);
-    if (!Number.isFinite(gpa) || gpa < 1 || gpa > 4) {
+  if (Object.hasOwn(filterBody, "minGpa")) {
+    let gpa = Number(filterBody.minGpa);
+    if (!Number.isFinite(gpa) || gpa < 0 || gpa > 4) {
       return next(
-        new CreateError("gpa filering must be a number between 1 and 4", 400),
+        new CreateError(
+          "minimum gpa filering must be a number between 0 and 4",
+          400,
+        ),
       );
     }
-    filters.gpa = gpa;
+    filters.minGpa = gpa;
   }
 
   req.filterValues = { ...filters };

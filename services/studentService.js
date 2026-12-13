@@ -1,5 +1,5 @@
-import students from "../data/students.js";
 import CreateError from "./CreateError.js";
+import prisma from "../config/prisma.js";
 
 function checkBodyType(body) {
   if (typeof body !== "object" || Array.isArray(body) || body === null) {
@@ -8,6 +8,13 @@ function checkBodyType(body) {
   return true;
 }
 
+function checkValidId(id) {
+  const studId = Number(id);
+
+  if (!Number.isInteger(studId) || studId <= 0) {
+    throw new CreateError("an id must be positive integer number", 400);
+  }
+}
 function checkStudentFields(newStudent) {
   if (
     !Object.hasOwn(newStudent, "name") ||
@@ -62,87 +69,98 @@ function checkInvalidFields(product, allowedFields) {
   return true;
 }
 
-function generateId(students) {
-  const idsArr = students.map((stud) => {
-    return stud.id;
+async function getStudentStats() {
+  const studentsCount = await prisma.student.count();
+
+  const result = await prisma.student.aggregate({
+    _avg: {
+      gpa: true,
+    },
   });
 
-  return idsArr.length > 0 ? Math.max(...idsArr) + 1 : 1;
-}
-
-function checkDuplicateEmail(students, newInfo, studId = -1) {
-  let newEmail = newInfo.email;
-  newEmail = newEmail.trim().toLowerCase();
-  let student;
-  if (studId !== -1) {
-    student = students.find(
-      (stud) => stud.id !== studId && stud.email === newEmail,
-    );
-  } else {
-    student = students.find((stud) => stud.email === newEmail);
-  }
-
-  if (student) {
-    throw new CreateError("a duplicate email", 409);
-  }
-  return true;
-}
-
-function creatStudent(newStudent) {
-  const stud = {
-    id: generateId(students),
-    name: newStudent.name.trim(),
-    email: newStudent.email.trim().toLowerCase(),
-    age: Number(newStudent.age),
-    course: newStudent.course.trim(),
-    gpa: Number(newStudent.gpa),
-    status: newStudent.status,
+  return {
+    studentsCount,
+    averageGpa: result._avg.gpa ?? 0,
   };
-
-  return stud;
 }
 
-function checkValidId(id) {
-  const studId = Number(id);
+async function filterStudentsService(filter) {
+  const where = {};
 
-  if (!Number.isInteger(studId) || studId <= 0) {
-    throw new CreateError("an id must be positive integer number", 400);
+  if (Object.hasOwn(filter, "course")) {
+    where.course = {
+      equals: filter.course,
+      mode: "insensitive",
+    };
   }
-}
 
-function findStudent(id) {
-  let studIndex = -1;
+  if (Object.hasOwn(filter, "status")) {
+    where.status = {
+      equals: filter.status,
+      mode: "insensitive",
+    };
+  }
 
-  const student = students.find((stud, index) => {
-    if (stud.id === id) {
-      studIndex = index;
-      return true;
-    }
-    return false;
+  if (Object.hasOwn(filter, "minGpa")) {
+    where.gpa = {
+      gte: filter.minGpa,
+    };
+  }
+
+  return await prisma.student.findMany({
+    where,
   });
-
-  if (!student) {
-    throw new CreateError("student not found", 404);
-  }
-  return [student, studIndex];
 }
 
-function updateStudent(newInfo, index) {
+async function getStudentByIdService(studentId) {
+  const student = await prisma.student.findUnique({
+    where: { id: studentId },
+  });
+  if (!student) {
+    throw new CreateError("Student Not Found", 404);
+  }
+  return student;
+}
+
+async function createStudent(newStudent) {
+  return await prisma.student.create({
+    data: {
+      name: newStudent.name.trim(),
+      email: newStudent.email.trim().toLowerCase(),
+      age: Number(newStudent.age),
+      course: newStudent.course.trim(),
+      gpa: Number(newStudent.gpa),
+      status: newStudent.status.trim(),
+    },
+  });
+}
+
+async function updateStudent(newInfo, studentId) {
   const updates = {
-    name: newInfo.name.trim().toLowerCase(),
+    name: newInfo.name.trim(),
     email: newInfo.email.trim().toLowerCase(),
     age: Number(newInfo.age),
-    course: newInfo.course.trim().toLowerCase(),
+    course: newInfo.course.trim(),
     gpa: Number(newInfo.gpa),
     status: newInfo.status.trim(),
   };
-
-  Object.assign(students[index], updates);
-  return students[index];
+  const student = await prisma.student.update({
+    where: { id: studentId },
+    data: updates,
+  });
+  return student;
 }
 
-function buildPatchUpdates(newInfo, students, studId) {
+function buildPatchUpdates(newInfo) {
   checkBodyType(newInfo);
+  checkInvalidFields(newInfo, [
+    "name",
+    "email",
+    "course",
+    "age",
+    "gpa",
+    "status",
+  ]);
   if (Object.keys(newInfo).length === 0) {
     throw new CreateError("patch body cannot be empty", 400);
   }
@@ -159,12 +177,7 @@ function buildPatchUpdates(newInfo, students, studId) {
     if (typeof newInfo.email !== "string" || newInfo.email.trim() === "") {
       throw new CreateError("email cannot be empty", 400);
     }
-
-    checkDuplicateEmail(students, newInfo, studId);
-
-    let newEmail = newInfo.email;
-    newEmail = newEmail.trim().toLowerCase();
-    updates.email = newEmail;
+    updates.email = newInfo.email.trim().toLowerCase();
   }
 
   if (Object.hasOwn(newInfo, "course")) {
@@ -207,47 +220,43 @@ function buildPatchUpdates(newInfo, students, studId) {
   return updates;
 }
 
-function averageGpa(studs) {
-  let totalSum = 0;
-  studs.map((stud) => {
-    totalSum = totalSum + stud.gpa;
+async function patchStudent(studentId, updates) {
+  const student = await prisma.student.update({
+    where: { id: studentId },
+    data: updates,
   });
-
-  return totalSum / studs.length;
+  return student;
 }
 
-function buildFilteredStudents(filter) {
-  let filtered = students;
-  if (Object.hasOwn(filter, "course")) {
-    filtered = filtered.filter((stud) => {
-      return stud.course.trim().toLowerCase() === filter.course;
-    });
-  }
-  if (Object.hasOwn(filter, "status")) {
-    filtered = filtered.filter((stud) => {
-      return stud.status.trim().toLowerCase() === filter.status;
-    });
-  }
-  if (Object.hasOwn(filter, "gpa")) {
-    filtered = filtered.filter((stud) => {
-      return stud.gpa === filter.gpa;
-    });
-  }
+async function deleteStudentService(studentId) {
+  return await prisma.student.delete({
+    where: { id: studentId },
+  });
+}
 
-  return filtered;
+async function searchStudentsService(field, term) {
+  return await prisma.student.findMany({
+    where: {
+      [field]: {
+        contains: term,
+        mode: "insensitive",
+      },
+    },
+  });
 }
 
 export {
+  getStudentByIdService,
+  createStudent,
+  updateStudent,
+  patchStudent,
+  buildPatchUpdates,
   checkBodyType,
+  checkValidId,
+  deleteStudentService,
+  searchStudentsService,
+  filterStudentsService,
+  getStudentStats,
   checkStudentFields,
   checkInvalidFields,
-  generateId,
-  checkDuplicateEmail,
-  creatStudent,
-  checkValidId,
-  findStudent,
-  updateStudent,
-  buildPatchUpdates,
-  averageGpa,
-  buildFilteredStudents,
 };
