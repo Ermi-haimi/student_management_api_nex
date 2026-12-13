@@ -1,190 +1,162 @@
-# Student Management API
+# Student Management REST API
 
-A RESTful API built with **Node.js** and **Express.js** for managing student records. It supports CRUD operations, searching, filtering, and student statistics.
+A RESTful API for managing student records, built with Node.js, Express, and PostgreSQL.
+
+## Project Evolution
+
+The project was developed in three phases:
+
+1. **Student CRUD Operations:** Implemented student creation, retrieval, updating, deletion, searching, and filtering using in-memory storage.
+2. **Authentication and Authorization:** Added user registration, login, password hashing, JWT authentication, and role-based access control (Admin and User).
+3. **PostgreSQL Integration:** Replaced in-memory storage with PostgreSQL using Prisma ORM. Added database migrations and administrator seeding.
+
+## Technologies and Versions
+
+| Technology    | Version |
+| ------------- | ------- |
+| Node.js       | 24.22.1 |
+| npm           | 11.19.1 |
+| Express.js    | 5.3.0   |
+| Prisma CLI    | 7.10.1  |
+| Prisma Client | 7.10.1  |
+| PostgreSQL    | 18.7    |
+| bcrypt        | 6.0.0   |
+| jsonwebtoken  | 9.0.3   |
+| dotenv        | 18.0.10 |
 
 ## Features
 
-- Create, retrieve, update, and delete student records
-- Retrieve a student by ID
-- Search students by name or email
-- Filter students by course, status, and GPA
-- Retrieve student statistics
-- Validate request data
-- Handle errors with centralized error-handling middleware
+- Student CRUD operations.
+- Search students by name or email.
+- Filter students by course, status, and minimum GPA.
+- Student statistics (total students and average GPA).
+- User registration and login.
+- Password hashing with bcrypt.
+- JWT-based authentication.
+- Role-based authorization.
+- Input validation and centralized error handling.
+- PostgreSQL persistence using Prisma ORM.
 
-## Tech Stack
+### User Roles
 
-- Node.js
-- Express.js
-- JavaScript (ES Modules)
-- Postman for API testing
+| Operation                           | Admin | User |
+| ----------------------------------- | ----- | ---- |
+| View, search, and filter students   | Yes   | Yes  |
+| View student statistics             | Yes   | No   |
+| Create, update, and delete students | Yes   | No   |
+
+Public registration creates regular users. Admin accounts are created through database seeding.
 
 ## Project Structure
 
 ```text
 student_management_api_nex/
-│
+├── config/
 ├── controllers/
-│   └── studentController.js
-│
-├── data/
-│   └── students.js
-│
+├── middleware/
+├── prisma/
+│   ├── migrations/
+│   ├── schema.prisma
+│   └── seed.js
 ├── routes/
-│   └── studentRoutes.js
-│
 ├── services/
-│   ├── studentService.js
-│   ├── studentValidation.js
-│   └── creatError.js
-│
+├── generated/
 ├── app.js
+├── prisma7.config.ts
 ├── package.json
-├── package-lock.json
 └── README.md
 ```
 
-## Getting Started
+## Installation and Setup
 
-### 1. Clone the repository
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/Ermi-haimi/student_management_api_nex.git
 cd student_management_api_nex
 ```
 
-### 2. Install dependencies
+**2. Install dependencies**
 
 ```bash
 npm install
 ```
 
-### 3. Start the server
+**3. Configure environment variables**
+
+Create a `.env` file:
+
+```env
+PORT=4000
+JWT_SECRET=your_jwt_secret
+JWT_EXPIRES_IN=1h
+
+DATABASE_URL="postgresql://USERNAME:PASSWORD@localhost:5432/student_management_db?schema=public"
+
+ADMIN_NAME="System Administrator"
+ADMIN_EMAIL="admin@example.com"
+ADMIN_PASSWORD="your_admin_password"
+```
+
+**4. Create the PostgreSQL database**
+
+```sql
+CREATE DATABASE student_management_db;
+```
+
+**5. Generate Prisma Client and run migrations**
 
 ```bash
-npm start
+npx prisma generate
+npx prisma migrate dev
 ```
 
-The API will be available at:
+**6. Seed the administrator account**
 
-```text
-http://localhost:4000
+```bash
+npx prisma db seed
 ```
 
-**Note:** Student records are stored in a JavaScript array in memory. Changes are not permanent and the data returns to its initial state whenever the server restarts. No database configuration is required.
+**7. Start the server**
+
+```bash
+npx nodemon app.js
+```
+
+The API runs at `http://localhost:4000`.
 
 ## API Endpoints
 
-Base URL: `/api/students`
+### Authentication — `/api/auth`
 
-| Method | Endpoint                           | Description                     |
-| ------ | ---------------------------------- | ------------------------------- |
-| GET    | `/api/students`                    | Get all students                |
-| GET    | `/api/students/:id`                | Get a student by ID             |
-| POST   | `/api/students`                    | Add a new student               |
-| PUT    | `/api/students/:id`                | Replace a student's information |
-| PATCH  | `/api/students/:id`                | Update selected student fields  |
-| DELETE | `/api/students/:id`                | Delete a student                |
-| GET    | `/api/students/search?name=value`  | Search by name                  |
-| GET    | `/api/students/search?email=value` | Search by email                 |
-| GET    | `/api/students?course=value`       | Filter by course                |
-| GET    | `/api/students?status=value`       | Filter by status                |
-| GET    | `/api/students?gpa=value`          | Filter by GPA                   |
-| GET    | `/api/students/stats`              | Get student statistics          |
+| Method | Endpoint    | Description           |
+| ------ | ----------- | --------------------- |
+| POST   | `/register` | Register a user       |
+| POST   | `/login`    | Login and receive JWT |
+| GET    | `/me`       | Get current user      |
+| POST   | `/logout`   | Logout                |
 
-### Search
+### Students — `/api/students`
 
-Search supports partial, case-insensitive matching by name or email. Use one search parameter at a time.
+| Method | Endpoint  | Access        |
+| ------ | --------- | ------------- |
+| GET    | `/`       | Authenticated |
+| GET    | `/search` | Authenticated |
+| GET    | `/stats`  | Admin         |
+| GET    | `/:id`    | Authenticated |
+| POST   | `/`       | Admin         |
+| PUT    | `/:id`    | Admin         |
+| PATCH  | `/:id`    | Admin         |
+| DELETE | `/:id`    | Admin         |
 
-Examples:
-
-```http
-GET /api/students/search?name=ab
-GET /api/students/search?email=example.com
-```
-
-### Filtering
-
-Students can be filtered by course, status, and GPA. Multiple filters can be combined.
-
-Examples:
+Protected endpoints require a JWT in the Authorization header:
 
 ```http
-GET /api/students?course=Computer Science
-GET /api/students?status=Active
-GET /api/students?gpa=3.5
-GET /api/students?course=Computer Science&status=Active
+Authorization: Bearer YOUR_JWT_TOKEN
 ```
 
-When multiple filters are provided, a student must match all of them.
+## Author
 
-### Statistics
+**Ermias Haimanot Tsegaye**
 
-```http
-GET /api/students/stats
-```
-
-Returns student statistics, including:
-
-- Total number of students
-- Average GPA
-
-## Student Data Structure
-
-Each student record contains the following fields:
-
-| Field    | Type   | Description             |
-| -------- | ------ | ----------------------- |
-| `id`     | Number | Unique student ID       |
-| `name`   | String | Student's full name     |
-| `email`  | String | Student's email address |
-| `age`    | Number | Student's age           |
-| `course` | String | Student's course        |
-| `gpa`    | Number | Student's GPA (1–4)     |
-| `status` | String | `Active` or `Inactive`  |
-
-### Example Student
-
-```json
-{
-  "id": 1,
-  "name": "Amina Hassan",
-  "email": "amina@example.com",
-  "age": 21,
-  "course": "Computer Science",
-  "gpa": 3.7,
-  "status": "Active"
-}
-```
-
-## Validation Rules
-
-- Required student fields must be provided when creating or replacing a student.
-- Email addresses must be unique.
-- Age must be an integer of at least 16.
-- GPA must be between 1 and 4.
-- Status must be either `Active` or `Inactive`.
-- PATCH requests validate only the fields being updated.
-- Student IDs must be valid positive integers.
-
-## HTTP Status Codes
-
-| Status Code | Meaning                             |
-| ----------- | ----------------------------------- |
-| `200`       | Request successful                  |
-| `201`       | Student created successfully        |
-| `400`       | Invalid request or validation error |
-| `404`       | Student not found                   |
-| `500`       | Internal server error               |
-
-## Testing
-
-The API endpoints can be tested using [Postman](https://www.postman.com/).
-
-Test the available routes by sending HTTP requests to the local server at `http://localhost:4000`.
-
----
-
-**Author:** Ermias Haimanot Tsegaye
-
-**Repository:** https://github.com/Ermi-haimi/student_management_api_nex
+GitHub: [Ermi-haimi](https://github.com/Ermi-haimi)
